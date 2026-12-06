@@ -1,0 +1,5 @@
+task_id,org_id,project_id,title,status,priority,assignee_id,due_date,created_at,completed_at
+WS-1001,org-demo,project-visionaid,Implement login,done,high,user-gopal,2026-12-04,2026-12-01T09:00:00Z,2026-12-03T09:00:00Z
+WS-1002,org-demo,project-visionaid,Add API validation,in_progress,urgent,user-rahul,2026-12-02,2026-12-01T10:00:00Z,
+WS-1003,org-demo,project-worksphere,Write setup guide,todo,medium,,2026-12-20,2026-12-04T10:00:00Z,
+WS-1004,org-demo,project-worksphere,Create dashboard query,done,medium,user-gopal,2026-12-06,2026-12-02T09:00:00Z,2026-12-05T09:00:00Z
