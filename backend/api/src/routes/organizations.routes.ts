@@ -18,7 +18,6 @@ organizationsRouter.get('/', async (_req, res) => {
   res.json(result.rows.map(organizationDto));
 });
 organizationsRouter.get('/:orgId', requireOrgMembership, async (req, res) => {
-  const auth = res.locals.auth as { userId: string };
   const result = await pool.query(
     `SELECT o.id, o.name, o.slug, o.created_at,
             ARRAY(SELECT m2.user_id FROM memberships m2 WHERE m2.org_id = o.id ORDER BY m2.joined_at) AS member_ids

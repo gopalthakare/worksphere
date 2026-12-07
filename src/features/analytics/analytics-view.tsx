@@ -2,11 +2,11 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, AlertTriangle, CheckCircle2, Clock3, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, Clock3, RefreshCw, ShieldCheck } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, Progress } from "@/components/ui/misc";
+import { Progress } from "@/components/ui/misc";
 import { apiConfig } from "@/services/api/config";
 import { analyticsService, type AnalyticsSummary, type CycleTimeAnalytics, type DeliveryAnalytics, type ProjectHealthAnalytics, type WorkloadAnalytics, type WorkloadMetric } from "@/services/analytics.service";
 import { projectService } from "@/services/project.service";
@@ -83,7 +83,7 @@ async function loadLiveAnalytics(ctx: ReturnType<typeof useCtx>): Promise<Analyt
     analyticsService.summary(ctx.orgId), analyticsService.workload(ctx.orgId), analyticsService.cycleTime(ctx.orgId), analyticsService.delivery(ctx.orgId),
     projectService.list(ctx, { page: 1, pageSize: 100 }), teamService.list(ctx),
   ]);
-  const projects = await Promise.all(projectPage.items.map(async (project) => ({ project, result: await analyticsService.projectHealth(ctx.orgId, project.id) })));
+  const projects = await Promise.all(projectPage.items.map(async (project: ProjectWithStats) => ({ project, result: await analyticsService.projectHealth(ctx.orgId, project.id) })));
   return { summary, workload, cycle, delivery, projects, memberNames: new Map(members.map((member) => [member.id, member.name])), demo: false };
 }
 

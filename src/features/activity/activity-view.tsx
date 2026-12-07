@@ -11,6 +11,9 @@ import { relativeTime } from "@/lib/utils";
 import type { ActivityEvent } from "@/types";
 import { EmptyNotice, ModuleIntro, Panel, QueryState, Metric } from "@/features/extended/shared";
 
+const EMPTY_ACTIVITY_EVENTS: ActivityEvent[] = [];
+
+
 const category = (event: ActivityEvent) => event.type.startsWith("task.") ? "Tasks" : event.type.startsWith("project.") ? "Projects" : event.type.startsWith("member.") ? "Team" : event.type.startsWith("auth.") ? "Security" : "Other";
 
 export function ActivityView() {
@@ -18,7 +21,7 @@ export function ActivityView() {
   const [filter, setFilter] = useState("all");
   const query = useActivity({ limit: 100 });
   const { map } = useMemberMap();
-  const events = query.data ?? [];
+  const events = query.data ?? EMPTY_ACTIVITY_EVENTS;
   const filtered = useMemo(() => events.filter((event) => {
     const person = map.get(event.actorId)?.name ?? "";
     const matchesText = `${person} ${event.message} ${event.type}`.toLowerCase().includes(q.toLowerCase());

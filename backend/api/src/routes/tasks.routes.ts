@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { Router } from 'express';
+import type { PoolClient } from 'pg';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool';
 import { withTransaction } from '../db/transaction';
@@ -23,8 +24,8 @@ const createSchema = z.object({
 });
 const patchSchema = createSchema.omit({ projectId: true }).partial().extend({ subtasks: z.array(z.object({ id: z.string().min(1), title: z.string().trim().min(1).max(200), done: z.boolean() })).optional() });
 const commentSchema = z.object({ body: z.string().trim().min(1).max(10000), parentId: z.string().uuid().nullable().optional() });
-const role = (res: any) => res.locals.orgRole as DbOrgRole;
-const actor = (res: any) => res.locals.auth as { userId: string };
+const role = (res: Response) => res.locals.orgRole as DbOrgRole;
+const actor = (res: Response) => res.locals.auth as { userId: string };
 
 function toDatabaseDate(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -33,18 +34,20 @@ function toDatabaseDate(value: string | null | undefined): string | null {
   return parsed.toISOString().slice(0, 10);
 }
 
-async function loadTask(orgId: string, id: string, client: any = pool) {
+type DbClient = PoolClient | typeof pool;
+
+async function loadTask(orgId: string, id: string, client: DbClient = pool) {
   const result = await client.query(`${taskSelect} WHERE t.id=$1 AND t.org_id=$2`, [id, orgId]);
   if (!result.rows[0]) throw new ApiError(404, 'TASK_NOT_FOUND', 'Task not found in this workspace.');
   return taskDto(result.rows[0]);
 }
-async function assertTaskWrite(orgId: string, userId: string, memberRole: DbOrgRole, task: any, mode: 'edit'|'delete'|'comment'='edit') {
+async function assertTaskWrite(orgId: string, userId: string, memberRole: DbOrgRole, task: ReturnType<typeof taskDto>, mode: 'edit'|'delete'|'comment'='edit') {
   if (memberRole === 'owner' || memberRole === 'project_manager') return;
   if (memberRole === 'team_member' && mode === 'comment') return;
   if (memberRole === 'team_member' && mode !== 'delete' && (task.assigneeId === userId || task.reporterId === userId)) return;
   throw new ApiError(403, 'TASK_FORBIDDEN', 'Your workspace role does not allow this task operation.');
 }
-function activityMessage(type: string, task: any, extra='') {
+function activityMessage(type: string, task: ReturnType<typeof taskDto>, extra='') {
   if (type === 'task.created') return `created ${task.key} “${task.title}”`;
   if (type === 'task.moved') return `moved ${task.key} to ${task.status.replace('_',' ')}`;
   if (type === 'task.commented') return `commented on ${task.key}`;
@@ -52,7 +55,7 @@ function activityMessage(type: string, task: any, extra='') {
   return `updated ${task.key} “${task.title}”${extra}`;
 }
 
-async function insertActivity(client: any, orgId: string, userId: string, task: any, type: string, message?: string) {
+async function insertActivity(client: DbClient, orgId: string, userId: string, task: ReturnType<typeof taskDto>, type: string, message?: string) {
   await client.query(
     `INSERT INTO activity_events (org_id, actor_id, project_id, task_id, event_type, details)
      VALUES ($1,$2,$3,$4,$5,$6::jsonb)`,
@@ -145,8 +148,8 @@ tasksRouter.patch('/:taskId', validateBody(patchSchema), async (req,res) => {
       [id,orgId,next.title,next.description,next.status,next.priority,next.assigneeId,toDatabaseDate(next.dueDate),next.labels,next.status],
     );
     if(input.subtasks){
-      const existing=await client.query('SELECT id::text FROM subtasks WHERE task_id=$1 AND org_id=$2',[id,orgId]);
-      const validIds=new Set(existing.rows.map((r:any)=>r.id));
+      const existing=await client.query<{ id: string }>('SELECT id::text FROM subtasks WHERE task_id=$1 AND org_id=$2',[id,orgId]);
+      const validIds=new Set(existing.rows.map((row)=>row.id));
       const retainedIds=input.subtasks.filter((sub) => validIds.has(sub.id)).map((sub) => sub.id);
       await client.query('DELETE FROM subtasks WHERE task_id=$1 AND org_id=$2 AND NOT (id::text = ANY($3::text[]))',[id,orgId,retainedIds]);
       for(const sub of input.subtasks){
@@ -174,8 +177,8 @@ tasksRouter.post('/:taskId/move', validateBody(z.object({status:z.enum(['backlog
     const current=taskDto(found.rows[0]); await assertProjectAccess(orgId,auth.userId,role(res),current.projectId); await assertTaskWrite(orgId,auth.userId,role(res),current,'edit');
     if(current.version!==baseVersion) throw new ApiError(409,'TASK_VERSION_CONFLICT','This task was changed by someone else.',undefined,current);
     const from=current.status; const {status,index}=req.body as {status:string;index:number};
-    const others=await client.query('SELECT id FROM tasks WHERE org_id=$1 AND project_id=$2 AND status=$3 AND id<>$4 ORDER BY position,id',[orgId,current.projectId,status,id]);
-    const ids=others.rows.map((r:any)=>r.id); ids.splice(Math.max(0,Math.min(index,ids.length)),0,id);
+    const others=await client.query<{ id: string }>('SELECT id FROM tasks WHERE org_id=$1 AND project_id=$2 AND status=$3 AND id<>$4 ORDER BY position,id',[orgId,current.projectId,status,id]);
+    const ids=others.rows.map((row)=>row.id); ids.splice(Math.max(0,Math.min(index,ids.length)),0,id);
     for(let i=0;i<ids.length;i++) await client.query(`UPDATE tasks SET completed_at=CASE WHEN $5::text='done' THEN COALESCE(completed_at,NOW()) ELSE NULL END,version=version+CASE WHEN status<>$3 OR position<>$4 THEN 1 ELSE 0 END,status=$3,position=$4,updated_at=CASE WHEN status<>$3 OR position<>$4 THEN NOW() ELSE updated_at END WHERE id=$1 AND org_id=$2`,[ids[i],orgId,status,(i+1)*1000,status]);
     const updated=await loadTask(orgId,id,client);
     if(from!==status) await insertActivity(client,orgId,auth.userId,updated,'task.moved');

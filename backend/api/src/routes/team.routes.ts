@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { createHash, randomBytes } from 'node:crypto';
 import { pool } from '../db/pool';
@@ -20,11 +20,11 @@ const inviteSchema = z.object({
 });
 const updateRoleSchema = z.object({ role: z.enum(['project_manager', 'team_member', 'auditor']) });
 
-function actor(res: any): { userId: string; email: string } {
+function actor(res: Response): { userId: string; email: string } {
   return res.locals.auth as { userId: string; email: string };
 }
-function orgId(res: any): string { return String(res.locals.orgId); }
-function role(res: any): DbOrgRole { return res.locals.orgRole as DbOrgRole; }
+function orgId(res: Response): string { return String(res.locals.orgId); }
+function role(res: Response): DbOrgRole { return res.locals.orgRole as DbOrgRole; }
 function roleToTitle(roleValue: DbOrgRole): string { return titleFor(roleValue); }
 
 teamRouter.get('/', async (_req, res) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, CalendarDays, Cloud, Mail, Moon, Palette, Shield, Sun, UserRound, Webhook } from "lucide-react";
+import { Bell, CalendarDays, Cloud, Mail, Moon, Palette, Shield, Sun, Webhook } from "lucide-react";
 import { useToast } from "@/components/feedback/toast";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";

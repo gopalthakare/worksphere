@@ -1,7 +1,7 @@
 import { api } from "./api/client";
 import { endpoints } from "./api/endpoints";
 
-/** Analytics data is requested from Express; Express verifies the user and calls FastAPI with its private service token. */
+/** Analytics requests are authenticated by Express, which proxies to FastAPI. */
 export interface AnalyticsSummary {
   completionRate: number;
   overdue: number;

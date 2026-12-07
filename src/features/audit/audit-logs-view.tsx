@@ -9,12 +9,15 @@ import { Input, Select } from "@/components/ui/form";
 import { relativeTime } from "@/lib/utils";
 import { ContextNotice, EmptyNotice, Metric, ModuleIntro, Panel, QueryState } from "@/features/extended/shared";
 
+const EMPTY_AUDIT_EVENTS: NonNullable<ReturnType<typeof useActivity>["data"]> = [];
+
+
 export function AuditLogsView() {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("all");
   const query = useActivity({ limit: 100, securityOnly: true });
   const { map } = useMemberMap();
-  const events = query.data ?? [];
+  const events = query.data ?? EMPTY_AUDIT_EVENTS;
   const filtered = useMemo(() => events.filter((event) => {
     const actor = map.get(event.actorId)?.name ?? "";
     const textMatches = `${actor} ${event.message} ${event.type}`.toLowerCase().includes(q.toLowerCase());

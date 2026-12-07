@@ -17,6 +17,7 @@ function postgresErrorToApiError(error: unknown): ApiError | undefined {
 }
 
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
+  void _next;
   const requestId = String(res.locals.requestId ?? 'unknown');
   let apiError: ApiError;
 

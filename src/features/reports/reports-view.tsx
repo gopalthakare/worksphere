@@ -6,9 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/misc";
 import { formatDate } from "@/lib/utils";
+import type { Task } from "@/types";
 import { useCtx } from "@/store/session";
 import { downloadCsv, ModuleIntro, Panel, QueryState, useWorkspaceSnapshot, ContextNotice, Metric } from "@/features/extended/shared";
 import { BarChart3, Download, FileSpreadsheet, FolderKanban, ListTodo, RefreshCw } from "lucide-react";
+
+const EMPTY_REPORT_TASKS: Task[] = [];
 
 export function ReportsView() {
   const snapshot = useWorkspaceSnapshot();
@@ -16,7 +19,7 @@ export function ReportsView() {
   const toast = useToast();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const tasks = snapshot.data?.tasks ?? [];
+  const tasks = snapshot.data?.tasks ?? EMPTY_REPORT_TASKS;
   const projects = snapshot.data?.projects ?? [];
   const filtered = useMemo(() => tasks.filter((task) => {
     const date = task.createdAt.slice(0, 10);

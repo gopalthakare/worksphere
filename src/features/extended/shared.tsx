@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, AlertCircle, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, FolderKanban, ListTodo, Users } from "lucide-react";
-import { Card, Progress, Skeleton } from "@/components/ui/misc";
+import { Card, Skeleton } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/feedback/states";
 import { PageHeader } from "@/components/layout/page-header";
 import { formatDate, isOverdue } from "@/lib/utils";
