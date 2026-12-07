@@ -1,0 +1,127 @@
+name: WorkSphere CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worksphere-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Frontend typecheck
+        run: npm run typecheck
+      - name: Frontend unit tests
+        run: npm test -- --runInBand
+      - name: API typecheck
+        run: npm run api:typecheck
+      - name: API tests
+        run: npm run api:test
+      - name: API production build
+        run: npm run api:build
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/python/pyproject.toml
+      - name: Install analytics service dependencies
+        run: python -m pip install -e "backend/python[dev]"
+      - name: Analytics service tests
+        run: python -m pytest backend/python/tests -q
+      - name: Next.js production build
+        run: npm run build
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build frontend Docker image
+        run: docker build --target web -t worksphere-web:ci .
+
+      - name: Build API Docker image
+        run: docker build --target api -t worksphere-api:ci .
+
+      - name: Build analytics Docker image
+        run: docker build -f backend/python/Dockerfile -t worksphere-analytics:ci .
+      
+      - name: Scan dependencies and configuration with Trivy
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+        
+  publish:
+    name: Publish Docker images
+    runs-on: ubuntu-latest
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set lowercase image owner
+        id: owner
+        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          target: web
+          tags: ghcr.io/${{ steps.owner.outputs.name }}/worksphere-web:latest
+
+      - name: Build and push API
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          target: api
+          tags: ghcr.io/${{ steps.owner.outputs.name }}/worksphere-api:latest
+
+      - name: Build and push analytics
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/python/Dockerfile
+          push: true
+          tags: ghcr.io/${{ steps.owner.outputs.name }}/worksphere-analytics:latest
