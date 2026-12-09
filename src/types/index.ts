@@ -95,7 +95,7 @@ export interface ActivityEvent {
   createdAt: string;
 }
 
-export type NotificationCategory = "assignment" | "mention" | "deadline" | "project" | "invitation";
+export type NotificationCategory = "assignment" | "mention" | "deadline" | "project" | "invitation" | "workflow";
 export interface AppNotification {
   id: string;
   orgId: string;

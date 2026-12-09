@@ -62,7 +62,7 @@ Do not use this reset command if you have data you want to keep.
 - Every API query must scope tenant-owned records by the authenticated user's authorized `org_id`; never trust a client-supplied organization ID by itself.
 - The schema's composite foreign keys prevent cross-organization references for project/task-linked records, but they do not replace API authorization.
 - Password hashes must be created by the future auth service using a password-hashing algorithm such as Argon2id. Never store plaintext passwords.
-- Do not use synthetic seed accounts for real authentication until the auth implementation is added.
+- Do not use test fixtures or seeded accounts for real authentication.
 
 ## Next milestone
 
@@ -83,3 +83,11 @@ Or open `002_api_auth_and_ui_fields.sql` in pgAdmin Query Tool while connected t
 ## Analytics migration
 
 For the Task 05/06 Python analytics integration, apply `migrations/004_task_completion_timestamps.sql` after migrations 001, 002 and 003. It adds `tasks.completed_at` and indexes it. Verify with `docs/verify_task05_06.sql`.
+
+## Workflow execution queue
+
+The existing `workflow_rules` table is used by the workflow API. Apply `migrations/006_workflow_execution_queue.sql` once to add durable execution records, retry state and execution history:
+
+```powershell
+psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/worksphere" -v ON_ERROR_STOP=1 -f backend/database/migrations/006_workflow_execution_queue.sql
+```

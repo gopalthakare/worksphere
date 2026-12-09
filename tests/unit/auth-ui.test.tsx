@@ -40,7 +40,7 @@ describe("LoginForm", () => {
     );
   });
 
-  it("signs in with a demo account, stores the session and redirects", async () => {
+  it("signs in with valid credentials, stores the session and redirects", async () => {
     renderApp(<LoginForm next="/tasks" />, { gated: false });
 
     await userEvent.type(screen.getByLabelText("Email"), "dev@worksphere.demo");
@@ -54,27 +54,21 @@ describe("LoginForm", () => {
     ).toBe("team_member");
   });
 
-  it("fills demo credentials from the role shortcuts and toggles password visibility", async () => {
+  it("keeps the sign-in form clean and supports password visibility", async () => {
     renderApp(<LoginForm />, { gated: false });
 
-    await userEvent.click(screen.getByRole("button", { name: /Auditor/ }));
-
-    expect(screen.getByLabelText("Email")).toHaveValue("sofia@worksphere.demo");
-
+    expect(screen.queryByText(/demo account/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/demo authentication/i)).not.toBeInTheDocument();
     const pw = screen.getByLabelText("Password");
-
     expect(pw).toHaveAttribute("type", "password");
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Show password" })
-    );
-
+    await userEvent.click(screen.getByRole("button", { name: "Show password" }));
     expect(pw).toHaveAttribute("type", "text");
   });
 });
 
 describe("recovery forms", () => {
-  it("shows the demo-mode recovery confirmation without revealing account existence", async () => {
+  it("shows a neutral recovery confirmation without revealing account existence", async () => {
     renderApp(<ForgotPasswordForm />, { gated: false });
 
     await userEvent.type(
@@ -90,7 +84,7 @@ describe("recovery forms", () => {
 
     expect(
       screen.getByText(
-        "Demo mode simulates password recovery; no email is sent."
+        "If an account exists, we’ll send password reset instructions to its email address."
       )
     ).toBeInTheDocument();
   });

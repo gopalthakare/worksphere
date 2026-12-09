@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta.url)) });
 
 const config = [
-  { ignores: [".next/**", "node_modules/**", "next-env.d.ts", "coverage/**", "playwright-report/**", "test-results/**", "**/dist/**", "**/*test-dist/**"] },
+  { ignores: [".next/**", "node_modules/**", "next-env.d.ts", "coverage/**", "backend/python/.venv/**", "playwright-report/**", "test-results/**", "**/dist/**", "**/*test-dist/**"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
 ];
 export default config;

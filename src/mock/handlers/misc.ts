@@ -127,7 +127,7 @@ export const platformApi = {
       orgs: db.orgs.map((o) => ({ id: o.id, name: o.name, plan: o.plan, members: o.memberIds.length, projects: db.projects.filter((p) => p.orgId === o.id).length, openTasks: db.tasks.filter((t) => t.orgId === o.id && t.status !== "done").length })),
       totalUsers: db.users.length,
       activeProjects: db.projects.filter((p) => p.status === "active").length,
-      // Synthetic series: clearly labelled as demonstration data in the UI.
+      // Seeded local-only series used by the mock platform overview.
       growth: ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"].map((month, i) => ({ month, organizations: Math.max(1, db.orgs.length - 2 + Math.floor(i / 2)) + (i > 3 ? 1 : 0) })),
       registrations: db.users.slice(-5).reverse().map((u, i) => ({ name: u.name, email: u.email, role: u.role, daysAgo: i * 2 + 1 })),
       health: [

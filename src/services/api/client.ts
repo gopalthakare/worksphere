@@ -3,8 +3,7 @@ import { ApiError, ConflictError, type Task } from "@/types";
 import { apiConfig } from "./config";
 
 /**
- * Token holder for the future access-token + refresh-token-rotation flow.
- * In demo mode nothing is ever stored here; the real login endpoint will populate it.
+ * In-memory access-token holder. The refresh token remains in an httpOnly cookie.
  */
 export const tokenStore = {
   access: null as string | null,

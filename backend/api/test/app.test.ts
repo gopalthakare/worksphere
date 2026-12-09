@@ -170,3 +170,13 @@ test('access tokens round-trip and reject tampering', () => {
   assert.equal(verifyAccessToken(token).sub, '00000000-0000-4000-8000-000000000001');
   assert.throws(() => verifyAccessToken(`${token.slice(0, -1)}x`));
 });
+
+test('workflow routes require an authenticated organization session', async () => {
+  const app = createApp({ database: { check: async () => undefined }, logger: silentLogger });
+  await withServer(app, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/v1/organizations/00000000-0000-4000-8000-000000000001/workflows`);
+    const body = await response.json() as { error: { code: string } };
+    assert.equal(response.status, 401);
+    assert.equal(body.error.code, 'AUTH_REQUIRED');
+  });
+});

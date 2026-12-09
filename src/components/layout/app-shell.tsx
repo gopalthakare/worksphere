@@ -11,7 +11,7 @@ import { useSession } from "@/store/session";
 import { AccessDenied } from "./access-denied";
 import { Topbar } from "./topbar";
 
-/** Client-side route guard for the demo. A real deployment must also enforce this on the server/API. */
+/** Client-side navigation guard. The Express API independently enforces all protected operations. */
 export function AppShell({ children }: { children: ReactNode }) {
   const { status, role } = useSession();
   const router = useRouter();
@@ -50,9 +50,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onMenu={() => setDrawer(true)} />
-        <main id="main" className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6">
-            {canAccessRoute(role, pathname) ? children : <AccessDenied />}
+        <main id="main" className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto flex min-h-full w-full max-w-[1280px] flex-col px-4 py-6 sm:px-6">
+            <div className="flex-1">
+              {canAccessRoute(role, pathname) ? children : <AccessDenied />}
+            </div>
           </div>
         </main>
       </div>

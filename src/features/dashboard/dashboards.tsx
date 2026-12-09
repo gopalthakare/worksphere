@@ -16,7 +16,7 @@ import { formatDate, relativeTime } from "@/lib/utils";
 import { platformService } from "@/services/workspace.service";
 import { useCtx } from "@/store/session";
 import { useQuery } from "@tanstack/react-query";
-import { ActivityList, BarSeries, LineSeries, ProjectProgressList, Section, Stat, StatGrid, Synthetic } from "./parts";
+import { ActivityList, BarSeries, LineSeries, ProjectProgressList, Section, Stat, StatGrid } from "./parts";
 import { projectHealth, taskCounts, upcoming, workload } from "./selectors";
 import type { Task } from "@/types";
 
@@ -56,10 +56,6 @@ export function OwnerDashboard() {
         <Section title="Team workload" note="Open tasks per person">{d.tasks.length ? <BarSeries data={workload(d.tasks, d.team)} x="name" y="open" label="Open tasks per team member" /> : <p className="text-sm text-ink-3">No tasks yet.</p>}</Section>
         <Section title="Project progress"><ProjectProgressList projects={d.projects} health={(p) => projectHealth(p.stats)} /></Section>
         <Section title="Recent activity"><ActivityList events={events} /></Section>
-        <Section title="Pending invitations" action={<Synthetic />}>
-          <ul className="divide-y divide-line text-[13px]">{["jordan.kim@example.com", "r.alvarez@example.com"].map((e, i) => <li key={e} className="flex justify-between py-2"><span>{e}</span><span className="text-ink-3">sent {i + 1}d ago</span></li>)}</ul>
-          <p className="mt-2 text-xs text-ink-3">Invitation management arrives in the second pass.</p>
-        </Section>
       </div>
     </div>
   );
@@ -82,7 +78,7 @@ export function ManagerDashboard() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Section title="Project health" note="Based on the share of overdue tasks"><ProjectProgressList projects={d.projects} health={(p) => projectHealth(p.stats)} /></Section>
         <Section title="Team workload"><BarSeries data={workload(d.tasks, d.team)} x="name" y="open" label="Open tasks per team member" /></Section>
-        <Section title="Upcoming project deadlines" note="Milestone tracking arrives in the second pass">
+        <Section title="Upcoming project deadlines">
           <ul className="divide-y divide-line text-[13px]">{deadlines.map((p) => <li key={p.id} className="flex justify-between py-2"><Link href={`/projects/${p.id}`} className="hover:underline">{p.name}</Link><span className="text-ink-3">{formatDate(p.dueDate, true)}</span></li>)}</ul>
         </Section>
         <Section title="Recent updates"><ActivityList events={events} /></Section>
@@ -131,7 +127,7 @@ export function AuditorDashboard() {
   const shown = events.filter((e) => `${names.get(e.actorId) ?? ""} ${e.message} ${e.type}`.toLowerCase().includes(q.toLowerCase())).slice(0, 12);
   return (
     <div className="space-y-5">
-      <p className="rounded-md bg-surface-2 px-3 py-2 text-[13px] text-ink-2">Read-only access. Full audit log filters and event detail views arrive in the second pass.</p>
+      <p className="rounded-md bg-surface-2 px-3 py-2 text-[13px] text-ink-2">Review recent workspace activity and security events. This view is read-only.</p>
       <StatGrid>
         <Stat label="Events (recent)" value={events.length} /><Stat label="Project changes" value={events.filter((e) => e.type.startsWith("project.")).length} />
         <Stat label="User activity" value={events.filter((e) => e.type.startsWith("task.")).length} /><Stat label="Failed sign-ins" value={security.filter((e) => e.type === "auth.failed").length} tone={security.some((e) => e.type === "auth.failed") ? "danger" : undefined} />
@@ -161,14 +157,14 @@ export function PlatformDashboard() {
         <Stat label="Active projects" value={data.activeProjects} /><Stat label="Platform events" value={data.events.length} hint="most recent" />
       </StatGrid>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Section title="Organization growth" action={<Synthetic />}><LineSeries data={data.growth} x="month" y="organizations" label="Organizations over the last six months" /></Section>
+        <Section title="Organization growth"><LineSeries data={data.growth} x="month" y="organizations" label="Organizations over the last six months" /></Section>
         <Section title="Organizations">
           <ul className="divide-y divide-line text-[13px]">{data.orgs.map((o) => <li key={o.id} className="flex items-center justify-between py-2"><span className="font-medium">{o.name} <Badge className="ml-1">{o.plan}</Badge></span><span className="text-ink-3">{o.members} members · {o.projects} projects · {o.openTasks} open tasks</span></li>)}</ul>
         </Section>
-        <Section title="System health" action={<Synthetic />}>
+        <Section title="System health">
           <ul className="divide-y divide-line text-[13px]">{data.health.map((h) => <li key={h.service} className="flex items-center justify-between py-2"><span>{h.service}</span><span className="flex items-center gap-2 text-ink-3">{h.latencyMs} ms<Badge tone={h.status === "operational" ? "ok" : "warn"}>{h.status}</Badge></span></li>)}</ul>
         </Section>
-        <Section title="Recent registrations" action={<Synthetic />}>
+        <Section title="Recent registrations">
           <ul className="divide-y divide-line text-[13px]">{data.registrations.map((r) => <li key={r.email} className="flex items-center gap-2 py-2"><Avatar name={r.name} hue={(r.name.length * 37) % 360} size={22} /><span className="flex-1">{r.name}<span className="ml-2 text-ink-3">{ROLE_LABELS[r.role]}</span></span><span className="text-ink-3">{r.daysAgo}d ago</span></li>)}</ul>
         </Section>
         <Section title="Recent platform audit events" className="lg:col-span-2">

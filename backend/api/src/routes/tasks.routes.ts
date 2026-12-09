@@ -9,6 +9,7 @@ import { ApiError } from '../middleware/api-error';
 import { validateBody } from '../middleware/validate-body';
 import { taskDto } from './serializers';
 import { assertProjectAccess, taskVisibilitySql } from '../middleware/access';
+import { enqueueWorkflowEvent, workflowTriggerForTask } from '../services/workflow-engine';
 
 export const tasksRouter = Router({ mergeParams: true });
 tasksRouter.use(authenticate, requireOrgMembership);
@@ -55,12 +56,24 @@ function activityMessage(type: string, task: ReturnType<typeof taskDto>, extra='
   return `updated ${task.key} “${task.title}”${extra}`;
 }
 
-async function insertActivity(client: DbClient, orgId: string, userId: string, task: ReturnType<typeof taskDto>, type: string, message?: string) {
+async function insertActivity(client: PoolClient, orgId: string, userId: string, task: ReturnType<typeof taskDto>, type: string, message?: string) {
   await client.query(
     `INSERT INTO activity_events (org_id, actor_id, project_id, task_id, event_type, details)
      VALUES ($1,$2,$3,$4,$5,$6::jsonb)`,
     [orgId, userId, task.projectId, task.id, type, JSON.stringify({ type, message: message ?? activityMessage(type, task) })],
   );
+  const triggerEvent = workflowTriggerForTask(type, task.status);
+  if (triggerEvent) {
+    await enqueueWorkflowEvent(client, orgId, triggerEvent, {
+      taskId: task.id,
+      taskKey: task.key,
+      taskTitle: task.title,
+      projectId: task.projectId,
+      assigneeId: task.assigneeId,
+      dueDate: task.dueDate,
+      version: task.version,
+    });
+  }
 }
 
 // List endpoint supports the UI filters and pagination.

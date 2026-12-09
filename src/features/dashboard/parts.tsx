@@ -57,8 +57,6 @@ export function LineSeries({ data, x, y, label }: { data: Record<string, string 
   );
 }
 
-export const Synthetic = () => <Badge tone="warn">Synthetic demo data</Badge>;
-
 export function ActivityList({ events, empty = "No recent activity." }: { events: ActivityEvent[]; empty?: string }) {
   const { map } = useMemberMap();
   if (!events.length) return <p className="text-sm text-ink-3">{empty}</p>;

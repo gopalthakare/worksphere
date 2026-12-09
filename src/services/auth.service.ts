@@ -35,7 +35,7 @@ export const authService = {
     if (!apiConfig.useMock) await api.post(endpoints.auth.logout).catch(() => undefined);
   },
   async selectWorkspace(orgId: string): Promise<AuthResult> {
-    if (apiConfig.useMock) throw new Error("Workspace selection uses the demo session in mock mode.");
+    if (apiConfig.useMock) throw new Error("Workspace switching is unavailable in this environment.");
     const { data } = await api.post<AuthResult & { accessToken: string }>(endpoints.auth.selectWorkspace, { orgId });
     tokenStore.set(data.accessToken);
     return data;

@@ -192,8 +192,8 @@ function PanelBody({ live, onClose }: { live: Task; onClose: () => void }) {
 
           {editable && apiConfig.useMock && (
             <div className="rounded-md border border-dashed border-line p-3">
-              <p className="flex items-center gap-1.5 text-[13px] font-medium"><FlaskConical className="size-3.5" aria-hidden />Demo tool</p>
-              <p className="mt-0.5 text-[13px] text-ink-3">Pretend a teammate edited this task in another tab, then try saving your own change.</p>
+              <p className="flex items-center gap-1.5 text-[13px] font-medium"><FlaskConical className="size-3.5" aria-hidden />Conflict testing</p>
+              <p className="mt-0.5 text-[13px] text-ink-3">Simulate a second user saving this task, then test how conflicting edits are handled.</p>
               <Button size="sm" variant="secondary" className="mt-2" loading={simulateRemote.isPending} onClick={() => simulateRemote.mutate(live.id)}>Simulate edit by a teammate</Button>
             </div>
           )}

@@ -1,11 +1,14 @@
 import { createApp } from './app';
 import { env } from './config/env';
 import { pool, checkDatabaseConnection } from './db/pool';
+import { startWorkflowWorker } from './services/workflow-engine';
 
 const app = createApp({
   database: { check: checkDatabaseConnection },
   corsOrigins: env.corsOrigins,
 });
+
+const stopWorkflowWorker = startWorkflowWorker();
 
 const server = app.listen(env.API_PORT, env.API_HOST, () => {
   console.log(JSON.stringify({
@@ -31,6 +34,7 @@ async function shutdown(signal: string): Promise<void> {
   }, 10_000);
   forceExit.unref();
 
+  stopWorkflowWorker();
   server.close(async (error) => {
     try {
       await pool.end();

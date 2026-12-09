@@ -1,3 +1,5 @@
+process.env.NEXT_PUBLIC_USE_MOCK = "true";
+
 import "@testing-library/jest-dom";
 
 jest.mock("next/navigation", () => {

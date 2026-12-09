@@ -36,7 +36,7 @@ export const taskService = {
     if (apiConfig.useMock) return tasksApi.addComment(ctx, id, body, parentId);
     return (await api.post<Task>(endpoints.tasks.comments(ctx.orgId, id), { body, parentId })).data;
   },
-  /** Demo-only: not part of the real API contract. */
+  /** Local conflict-test helper; this is not part of the production API contract. */
   async simulateRemoteEdit(ctx: Ctx, id: string): Promise<Task> {
     return tasksApi.simulateRemoteEdit(ctx, id);
   },

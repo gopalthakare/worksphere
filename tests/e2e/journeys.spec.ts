@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { column, loginAs } from "./helpers";
 
-test("protects the app and signs in with a demo account", async ({ page }) => {
+test("protects the app and signs in with valid credentials", async ({ page }) => {
   await page.goto("/projects");
   await expect(page).toHaveURL(/\/login\?next=%2Fprojects/);
-  await page.getByRole("button", { name: /Organization Owner/ }).click();
+  await page.getByLabel("Email").fill("dev@worksphere.demo");
+  await page.getByLabel("Password", { exact: true }).fill("demo1234");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Switch role", { exact: true }).selectOption({ label: "Organization Owner" });
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   await page.getByRole("button", { name: "Account menu" }).click();
@@ -33,7 +35,7 @@ test("each of the five roles gets its own dashboard", async ({ page }) => {
     ["Auditor", "Audit event history"],
   ];
   for (const [role, heading] of expectations) {
-    await page.getByLabel("Demo role", { exact: true }).selectOption({ label: role });
+    await page.getByLabel("Switch role", { exact: true }).selectOption({ label: role });
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
   await expect(page.getByRole("link", { name: "Workflow Automation" })).toHaveCount(0);

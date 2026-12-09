@@ -47,6 +47,9 @@ The API listens on `http://127.0.0.1:4000` by default.
 | POST | `/api/v1/organizations/:orgId/notifications/:notificationId/read` | Member; only own notification |
 | POST | `/api/v1/organizations/:orgId/notifications/read-all` | Member; only own notifications |
 | GET | `/api/v1/organizations/:orgId/search` | Member |
+| GET/POST | `/api/v1/organizations/:orgId/workflows` | Owner/project manager |
+| PATCH/DELETE | `/api/v1/organizations/:orgId/workflows/:ruleId` | Owner/project manager |
+| GET | `/api/v1/organizations/:orgId/workflows/:ruleId/runs` | Owner/project manager |
 
 ## Authentication design
 
@@ -72,8 +75,8 @@ A task version conflict returns HTTP 409 and includes the latest task at the top
 
 ## Limitations in this milestone
 
-Password recovery returns HTTP 501 until an email provider is configured. Invitations, file storage, workflow execution, Python analytics, Redis/BullMQ, WebSockets and platform-admin APIs are not included yet. The dashboard may still contain explicitly synthetic widgets.
+Password recovery and invitation email delivery require the configured email provider. Workflow rules use the existing `workflow_rules` table plus migration 006 for durable execution history, retries and the in-process queue worker. The worker supports task-created, task-completed, overdue-task and upcoming-project events with in-app notification actions. Redis/BullMQ, WebSockets and platform-admin APIs are not part of this workflow implementation.
 
 ## Assessment 08 integrations
 
-See the repository-level `ASSESSMENT-08-INTEGRATIONS.md` for Resend invitation/password-reset email, Supabase Storage file uploads, signed inbound webhook verification, idempotency behavior, migration 005, environment variables and demo steps.
+See the repository-level `ASSESSMENT-08-INTEGRATIONS.md` for Resend invitation/password-reset email, Supabase Storage file uploads, signed inbound webhook verification, idempotency behavior, migration 005, environment variables and verification steps.

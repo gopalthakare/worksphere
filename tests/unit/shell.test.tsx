@@ -98,7 +98,7 @@ describe("AppShell route access", () => {
     expect(await screen.findByText("page body")).toBeInTheDocument();
 
     await userEvent.selectOptions(
-      screen.getByLabelText("Demo role"),
+      screen.getByLabelText("Switch role"),
       "auditor"
     );
 

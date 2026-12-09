@@ -18,6 +18,7 @@ import { invitationsRouter } from './routes/invitations.routes';
 import { analyticsRouter } from './routes/analytics.routes';
 import { filesRouter } from './routes/files.routes';
 import { webhooksRouter } from './routes/webhooks.routes';
+import { workflowsRouter } from './routes/workflows.routes';
 
 export interface CreateAppOptions {
   database: DatabaseHealthCheck;
@@ -60,6 +61,7 @@ export function createApp(options: CreateAppOptions): Express {
   app.use('/api/v1/organizations/:orgId/search', searchRouter);
   app.use('/api/v1/organizations/:orgId/analytics', analyticsRouter);
   app.use('/api/v1/organizations/:orgId/files', filesRouter);
+  app.use('/api/v1/organizations/:orgId/workflows', workflowsRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);
 

@@ -17,3 +17,7 @@ var/reports/
 .pytest_cache/
 .coverage
 htmlcov/
+backend/api/test-dist/
+backend/python/build/
+backend/python/*.egg-info/
+backend/python/var/

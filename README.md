@@ -1,38 +1,22 @@
-# WorkSphere (frontend, core delivery)
+# WorkSphere
 
-Multi-tenant project management frontend built on **Next.js 15 App Router**, TypeScript and Tailwind CSS 4.
-It runs entirely in the browser against a **simulated API** (`src/mock`) and is structured so the real
-Node.js/Express and Python/FastAPI backends can be plugged in without touching the UI.
+A multi-tenant project management and workflow automation platform built with **Next.js 15 App Router**, TypeScript, Tailwind CSS, Express 5, PostgreSQL and a separately deployable FastAPI analytics service.
 
-> This is delivery pass 1 (core). Workflows, analytics, reports, audit logs, files, settings, integrations,
-> calendar, milestones and the organizations/invitations screens are **not built yet**; they appear as disabled
-> "Soon" items in the sidebar. See [Status](#status).
+WorkSphere supports organization workspaces, role-aware access, projects, tasks, team collaboration, analytics and event-driven workflow rules. Connected deployments use the authenticated API and PostgreSQL as the system of record.
 
 ## Quick start
 
 ```bash
 npm install
-cp .env.example .env.local     # safe defaults, mock mode on
+cp .env.example .env.local
 npm run dev                    # http://localhost:3000
 ```
 
-Scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `test` (Jest + React Testing Library), `test:e2e` (Playwright).
+Set `NEXT_PUBLIC_USE_MOCK=true` only when you intentionally want the local fixture-backed environment. Connected environments should use `NEXT_PUBLIC_USE_MOCK=false` and a configured `NEXT_PUBLIC_API_URL`.
 
-Demo accounts (password `demo1234`) are one click away on the login screen. You can also use the **Demo role**
-switcher in the top bar (in the account menu on narrow screens).
+Scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `test` (Jest + React Testing Library), `test:e2e` (Playwright), `api:dev`, `api:build`, `api:typecheck` and `api:test`.
 
-| Role | Account |
-| --- | --- |
-| Platform Administrator | priya@worksphere.demo |
-| Organization Owner | marcus@worksphere.demo |
-| Project Manager | elena@worksphere.demo |
-| Team Member | dev@worksphere.demo |
-| Auditor | sofia@worksphere.demo |
-
-Three seeded workspaces (Northwind Logistics, Helio Health Systems, Quarry Studio) can be switched from the sidebar.
-Registering creates a new, empty workspace. In the account menu, *Simulate API failures* and *Simulate session expiry*
-exercise the error and session-expired states. Inside a task, **Simulate edit by a teammate** triggers the conflict flow.
-Try `/reset-password?token=expired` and `/accept-invitation?token=expired` for the expired-link states.
+For local UI testing, Playwright uses isolated seeded fixtures. Do not use fixture credentials or seeded data in production.
 
 ## Stack and why each dependency exists
 
@@ -60,9 +44,9 @@ src/
   components/          ui/ (primitives), layout/, navigation/, forms/, feedback/
   features/            auth, projects, tasks, team, notifications, activity, dashboard (components + hooks per domain)
   services/            Typed API services; api/ holds config, axios client and endpoint table
-  mock/                Simulated backend: data/seed.ts, db.ts (localStorage), handlers/ (server-like rules)
+  mock/                Local fixtures and in-memory handlers for unit/browser tests
   lib/                 permissions, validations (zod), constants, utils
-  store/session.tsx    Demo session (role, workspace, actor)
+  store/session.tsx    Session bootstrap, workspace context and role state
   config/              Role-aware navigation definition
   types/               Domain types, filter types, error classes
 tests/                 unit/ (Jest + RTL), e2e/ (Playwright)
@@ -70,50 +54,36 @@ tests/                 unit/ (Jest + RTL), e2e/ (Playwright)
 
 ### Mock vs. real backends
 
-- Each service in `src/services/*.service.ts` branches on `NEXT_PUBLIC_USE_MOCK`. `true` calls `src/mock`;
-  `false` uses axios against `NEXT_PUBLIC_API_URL` (Express) or `NEXT_PUBLIC_ANALYTICS_API_URL` (FastAPI).
-  Routes are listed in `src/services/api/endpoints.ts`. The real-mode request shapes are a proposed contract
-  and have not been run against an actual backend.
-- Mock code lives in `src/mock`, plus the demo session in `store/session.tsx`. Removing the mock means deleting that
-  folder and the `useMock` branches, and replacing the demo session with token auth.
-- `services/api/client.ts` already contains the access-token header, 401 to refresh-token rotation attempt,
-  session-expired hook and 409 to `ConflictError` mapping. None of it is exercised in mock mode.
+- Services branch on `NEXT_PUBLIC_USE_MOCK`. Connected deployments use the Express API by default; set
+  `NEXT_PUBLIC_USE_MOCK=true` only for local fixture-based testing. Jest and Playwright explicitly use mock mode.
+- Mock fixtures remain in `src/mock` for isolated tests. They are not the default runtime data source.
+- `services/api/client.ts` contains the access-token header, refresh-token rotation, session-expired hook and
+  409 to `ConflictError` mapping.
 - Optimistic concurrency: tasks carry a `version`. Updates send it (`If-Match` header in real mode). A stale write is
   rejected and the UI shows a three-way compare (original / your edit / latest) instead of overwriting.
 
 ### Authorization
 
-Role checks in the UI (`lib/permissions.ts`, route guard in `AppShell`) and in the mock handlers are **for demonstration only**.
-Real authorization and tenant isolation must be enforced by the backend.
+Role checks in the UI (`lib/permissions.ts`, route guard in `AppShell`) are navigation hints. The Express API
+independently enforces organization membership, resource access and role permissions.
 
 ## Status
 
-**Completed (working and tested)**
-- App shell: collapsible sidebar, workspace switcher, role-aware navigation, top bar, breadcrumbs, global search (Ctrl/Cmd+K),
-  notification center (unread count, categories, mark read / all), account menu, dark mode, mobile drawer, skip link, route guard.
-- Auth screens: login, register, forgot password, reset password, accept invitation, session expired (all simulated and labelled).
-- Five role dashboards.
-- Projects: grid and table, search, filters, sort, pagination, create / edit / archive / restore / delete with confirmation,
-  detail page (overview, tasks, team, activity).
-- Tasks: Kanban (DnD Kit, keyboard accessible), list and table views (sort, pagination), filters, create, detail panel
-  (edit, subtasks, assignment, labels, comments with replies and @mentions, activity timeline), concurrency conflict handling.
-- Team directory.
-
-**Simulated (no real service behind them)**
-- All authentication, data, latency, notifications, activity and the "teammate edit". Data persists in `localStorage`
-  (clear site data to reset).
-- Pending invitations, organization growth, system health and recent registrations on dashboards are synthetic and badged.
-
-**Not built yet (second pass)**
-Organizations and members/invitations screens, milestones, workflows, files and attachments, analytics and reports (CSV export),
-audit log screens (filters, detail view), activity timeline page, calendar page and task calendar view, settings and integrations,
-comment editing.
+**Implemented**
+- Responsive application shell, role-aware navigation, workspace switching, global search, notifications and account controls.
+- Connected registration/login, refresh-token rotation, logout, workspace membership checks and role-based authorization.
+- Organization invitations, invitation acceptance, member-role changes and member removal. Invitation email delivery requires a configured provider.
+- Project and task APIs, task comments, activity/audit events, optimistic concurrency and conflict handling.
+- FastAPI workload, cycle-time, delivery and project-health analytics through the authenticated Express proxy.
+- Workflow rules with persistent storage, event triggers, an execution queue, in-app notification actions, retries and execution history. Apply migration 006 before deploying the workflow API.
+- Dockerfiles, Compose configuration and GitHub Actions CI workflows.
 
 **Known limitations**
-- Mock modules are bundled even when `NEXT_PUBLIC_USE_MOCK=false` (tree-shaking is not guaranteed).
-- Within-column drag reordering is paused while filters are active (cross-column moves still work).
-- The route guard and dashboards are client-side only; there is no server-side session.
-- Dashboard charts were checked visually on desktop only.
+- Invitation email and password-reset email delivery require valid email-provider configuration.
+- Object storage and outgoing webhook integrations require their respective provider credentials.
+- Platform-wide administrator reporting is not exposed by the current Express API.
+- Within-column drag reordering is paused while task filters are active (cross-column moves still work).
+- The route guard is client-side for navigation; all protected data operations are independently checked by the API.
 
 ## Testing
 
@@ -133,7 +103,7 @@ See `backend/database/README.md` and `backend/database/docs/erd.md`.
 
 Start the local database with `docker compose up -d postgres`.
 The first migration runs automatically when the PostgreSQL volume is initialized.
-The database is not connected to the frontend yet; API integration is a later milestone.
+The Express API is integrated with the frontend in connected mode. The Python analytics service is called through the authenticated Express proxy.
 
 ## Backend progress — Task 02
 
@@ -163,12 +133,13 @@ Task 04 adds organization invitation governance, membership role changes/removal
 
 ## Current connected-mode status (Task 03 and Task 04)
 
-The earlier frontend status above describes the original demo-only baseline. It is superseded for the modules delivered in Tasks 03–04:
+The current connected-mode implementation includes the modules delivered in Tasks 03–04:
 
 - Real Express-backed registration, login, refresh/logout, workspace selection, projects, tasks, task comments, team directory, organization invitations, invitation acceptance, member-role changes and member removal are implemented in connected mode.
-- These modules use PostgreSQL when `NEXT_PUBLIC_USE_MOCK=false`; the remaining screens listed as second-pass work still use demo data or are not implemented.
+- These modules use PostgreSQL when `NEXT_PUBLIC_USE_MOCK=false` (the connected deployment default).
 - Task 04 invitation URLs are generated for manual sharing. SMTP delivery and ownership transfer are not implemented.
-- Local runtime verification is required after applying migration 003; source inspection alone is not proof of a running database/API.
+- Workflow automation uses the existing `workflow_rules` table and the PostgreSQL execution queue added by migration 006. See `WORKFLOW-AUTOMATION.md`.
+- Apply all required migrations to each environment before deploying the matching API version.
 
 ## Tasks 05 and 06 — Python processing and analytics
 
@@ -181,4 +152,4 @@ See [ASSESSMENT-08-INTEGRATIONS.md](./ASSESSMENT-08-INTEGRATIONS.md) for Resend 
 
 ## Assessment 09 — Docker & Containerization
 
-Dockerfiles, the multi-service Compose stack, environment notes and verification steps are documented in [ASSESSMENT-09-DOCKER.md](./ASSESSMENT-09-DOCKER.md). The Compose stack currently packages the web app, Express API, FastAPI analytics service, PostgreSQL and Redis. See the source-version gap in that document: this archive does not include an actual queue worker entry point, so a worker service must be added when the Assessment 07 worker implementation is brought into this source snapshot.
+Dockerfiles, the multi-service Compose stack, environment notes and verification steps are documented in [ASSESSMENT-09-DOCKER.md](./ASSESSMENT-09-DOCKER.md). The Compose stack packages the web app, Express API, FastAPI analytics service, PostgreSQL and Redis. Workflow execution currently uses a lightweight PostgreSQL-backed worker loop inside the Express API process; it does not require a separate Redis worker service.

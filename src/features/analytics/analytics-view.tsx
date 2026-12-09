@@ -14,7 +14,7 @@ import { teamService } from "@/services/workspace.service";
 import { isOverdue } from "@/lib/utils";
 import { useCtx } from "@/store/session";
 import type { ProjectWithStats } from "@/types";
-import { ContextNotice, Metric, ModuleIntro, Panel, QueryState } from "@/features/extended/shared";
+import { Metric, ModuleIntro, Panel, QueryState } from "@/features/extended/shared";
 
 interface ProjectHealthRow { project: ProjectWithStats; result: ProjectHealthAnalytics }
 interface AnalyticsDashboardData {
@@ -24,7 +24,6 @@ interface AnalyticsDashboardData {
   delivery: DeliveryAnalytics;
   projects: ProjectHealthRow[];
   memberNames: Map<string, string>;
-  demo: boolean;
 }
 
 function median(values: number[]) {
@@ -74,7 +73,7 @@ async function mockAnalytics(ctx: ReturnType<typeof useCtx>): Promise<AnalyticsD
     workload: { organization_id: ctx.orgId, workload, unassigned_tasks: unassigned.length, total_tasks: tasks.length },
     cycle: { organization_id: ctx.orgId, project_id: null, completed_tasks: done.length, average_cycle_time_days: average, median_cycle_time_days: median(cycles) },
     delivery: { organization_id: ctx.orgId, project_id: null, total_tasks: tasks.length, completed_tasks: done.length, open_tasks: tasks.length - done.length, overdue_tasks: overdue.length, completion_rate: tasks.length ? done.length / tasks.length * 100 : 0, on_time_completion_rate: null },
-    projects: healthRows, memberNames: new Map(members.map((member) => [member.id, member.name])), demo: true,
+    projects: healthRows, memberNames: new Map(members.map((member) => [member.id, member.name])),
   };
 }
 
@@ -84,7 +83,7 @@ async function loadLiveAnalytics(ctx: ReturnType<typeof useCtx>): Promise<Analyt
     projectService.list(ctx, { page: 1, pageSize: 100 }), teamService.list(ctx),
   ]);
   const projects = await Promise.all(projectPage.items.map(async (project: ProjectWithStats) => ({ project, result: await analyticsService.projectHealth(ctx.orgId, project.id) })));
-  return { summary, workload, cycle, delivery, projects, memberNames: new Map(members.map((member) => [member.id, member.name])), demo: false };
+  return { summary, workload, cycle, delivery, projects, memberNames: new Map(members.map((member) => [member.id, member.name])) };
 }
 
 const tooltip = { contentStyle: { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 8, color: "var(--ink)", fontSize: 12 } };
@@ -105,7 +104,6 @@ export function AnalyticsView() {
     <ModuleIntro title="Analytics" description="Understand workload, project health, delivery and cycle time across the current workspace." actions={<Button variant="secondary" onClick={() => void query.refetch()} loading={query.isFetching}><RefreshCw className="size-3.5" />Refresh data</Button>} />
     <QueryState isLoading={query.isLoading} error={query.error} retry={() => void query.refetch()}>
       {data && <>
-        {data.demo && <ContextNotice>Demo mode is enabled. These metrics are calculated from the browser&apos;s simulated workspace data. Switch to connected mode to view the authenticated Express → FastAPI analytics pipeline.</ContextNotice>}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Total tasks" value={data.summary.totalTasks.toLocaleString()} hint="Visible in this workspace" icon={Activity} />
           <Metric label="Completed" value={data.summary.completedTasks.toLocaleString()} hint={`${data.summary.completionRate.toFixed(1)}% completion rate`} icon={CheckCircle2} tone="good" />

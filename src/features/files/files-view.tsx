@@ -61,7 +61,6 @@ export function FilesView() {
 
   return <div className="space-y-5 pop-in">
     <ModuleIntro title="Files & attachments" description="Store shared project documents and task attachments securely in cloud object storage." />
-    {!connected && <ContextNotice tone="warning">Switch to connected Express API mode and configure Supabase Storage to upload shared files. Demo mode does not persist files.</ContextNotice>}
     {message && <p role="status" className="rounded-md border border-ok/30 bg-ok/5 px-3 py-2 text-sm text-ink-2">{message}</p>}
     {error && <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
     <Panel title="Upload a file" description="Choose a project, or attach the file to a specific task within that project.">
