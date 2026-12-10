@@ -14,7 +14,7 @@
     "api:build": "tsc -p backend/api/tsconfig.json",
     "api:start": "node backend/api/dist/server.js",
     "api:typecheck": "tsc --noEmit -p backend/api/tsconfig.json",
-    "api:test": "tsx --test backend/api/test/app.test.ts backend/api/test/access.test.ts backend/api/test/organization-permissions.test.ts backend/api/test/webhook-signature.test.ts backend/api/test/workflow-engine.test.ts"
+    "api:test": "tsx --test backend/api/test/app.test.ts backend/api/test/access.test.ts backend/api/test/organization-permissions.test.ts backend/api/test/webhook-signature.test.ts backend/api/test/workflow-engine.test.ts backend/api/test/database.integration.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -24,20 +24,20 @@
     "@tanstack/react-query": "^5.108.4",
     "axios": "^1.22.0",
     "clsx": "^2.1.1",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.2",
+    "express": "^5.1.0",
     "geist": "^1.9.2",
+    "helmet": "^8.1.0",
     "lucide-react": "^1.87.0",
     "next": "^15.5.29",
+    "pg": "^8.16.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
     "recharts": "^3.11.3",
     "tailwind-merge": "^3.7.3",
-    "zod": "^4.6.7",
-    "cors": "^2.8.5",
-    "dotenv": "^17.2.2",
-    "express": "^5.1.0",
-    "helmet": "^8.1.0",
-    "pg": "^8.16.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
@@ -46,8 +46,11 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.15.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
@@ -55,13 +58,10 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "tailwindcss": "^4.3.5",
-    "typescript": "~5.9",
-    "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.3",
-    "@types/pg": "^8.15.5",
-    "tsx": "^4.20.5"
+    "tsx": "^4.20.5",
+    "typescript": "~5.9"
   },
-   "overrides": {
+  "overrides": {
     "postcss": "8.5.34"
   },
   "engines": {
