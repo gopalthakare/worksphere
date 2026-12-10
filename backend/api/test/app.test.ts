@@ -180,3 +180,60 @@ test('workflow routes require an authenticated organization session', async () =
     assert.equal(body.error.code, 'AUTH_REQUIRED');
   });
 });
+
+
+test('oversized JSON requests return a safe 413 response', async () => {
+  const app = createApp({ database: { check: async () => undefined }, logger: silentLogger });
+
+  await withServer(app, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'test@example.com', password: 'x'.repeat(1024 * 1024) }),
+    });
+    const body = await response.json() as { error: { code: string; message: string; requestId: string } };
+    assert.equal(response.status, 413);
+    assert.equal(body.error.code, 'PAYLOAD_TOO_LARGE');
+    assert.match(body.error.message, /size limit/i);
+    assert.ok(body.error.requestId);
+    assert.equal(JSON.stringify(body).includes('entity.too.large'), false);
+  });
+});
+
+test('OpenAPI JSON and Swagger UI document the Express API without authentication', async () => {
+  const app = createApp({ database: { check: async () => undefined }, logger: silentLogger });
+
+  await withServer(app, async (baseUrl) => {
+    const schemaResponse = await fetch(`${baseUrl}/api/openapi.json`);
+    const schema = await schemaResponse.json() as {
+      openapi: string;
+      paths: Record<string, Record<string, unknown>>;
+      components: { securitySchemes: Record<string, { type: string; scheme?: string; name?: string }> };
+      'x-rate-limit-policy': { enforced: boolean };
+      'x-api-versioning': { currentPrefix: string; currentVersion: string };
+    };
+    assert.equal(schemaResponse.status, 200);
+    assert.equal(schema.openapi, '3.0.3');
+    assert.ok(schema.paths['/api/v1/auth/login']?.post);
+    assert.ok(schema.paths['/api/v1/organizations/{orgId}/projects']?.get);
+    assert.ok(schema.paths['/api/v1/webhooks/events']?.post);
+    assert.equal(schema.components.securitySchemes.BearerAuth?.scheme, 'bearer');
+    assert.equal(schema.components.securitySchemes.RefreshCookie?.name, 'worksphere_refresh');
+    assert.equal(schema['x-rate-limit-policy'].enforced, false);
+    assert.equal(schema['x-api-versioning'].currentPrefix, '/api/v1');
+    assert.equal(schema['x-api-versioning'].currentVersion, '1.0.0');
+
+    const updateTask = schema.paths['/api/v1/organizations/{orgId}/tasks/{taskId}']?.patch as {
+      parameters: Array<{ name: string; in: string; required: boolean }>;
+      responses: Record<string, unknown>;
+    };
+    assert.ok(updateTask.parameters.some((parameter) => parameter.name === 'If-Match' && parameter.in === 'header' && parameter.required));
+    assert.ok(updateTask.responses['428']);
+
+    const docsResponse = await fetch(`${baseUrl}/api/docs`);
+    const html = await docsResponse.text();
+    assert.equal(docsResponse.status, 200);
+    assert.match(docsResponse.headers.get('content-type') ?? '', /text\/html/);
+    assert.match(html, /WorkSphere API Documentation/);
+  });
+});

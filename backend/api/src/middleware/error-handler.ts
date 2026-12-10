@@ -27,6 +27,8 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _ne
     apiError = new ApiError(400, 'VALIDATION_ERROR', 'Request validation failed.', error.issues);
   } else if (error instanceof SyntaxError && 'body' in error) {
     apiError = new ApiError(400, 'INVALID_JSON', 'Request body contains invalid JSON.');
+  } else if (error && typeof error === 'object' && 'type' in error && error.type === 'entity.too.large') {
+    apiError = new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Request body exceeds the allowed size limit.');
   } else {
     apiError = postgresErrorToApiError(error) ?? new ApiError(500, 'INTERNAL_SERVER_ERROR', 'An unexpected server error occurred.');
   }

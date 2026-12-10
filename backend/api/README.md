@@ -22,6 +22,13 @@ npm run api:dev
 
 The API listens on `http://127.0.0.1:4000` by default.
 
+## OpenAPI / Swagger
+
+- Interactive Swagger UI: `http://127.0.0.1:4000/api/docs`
+- OpenAPI JSON: `http://127.0.0.1:4000/api/openapi.json`
+
+The specification is maintained in `src/docs/openapi.ts`. It documents bearer access tokens, the HttpOnly refresh cookie, signed webhook headers, request/response examples, validation/error contracts, pagination, API versioning, request-size caps and the current rate-limit status. The app does not currently enforce an application-level request quota.
+
 ## Main endpoints
 
 | Method | Endpoint | Authentication |
@@ -71,7 +78,7 @@ The API listens on `http://127.0.0.1:4000` by default.
 }
 ```
 
-A task version conflict returns HTTP 409 and includes the latest task at the top-level `current` property.
+Task updates and board moves require the current task version in the `If-Match` header. Missing or invalid versions return HTTP 428 (`VERSION_REQUIRED`); stale versions return HTTP 409 (`TASK_VERSION_CONFLICT`) and include the latest task at the top-level `current` property. Requests over the 1 MiB JSON parser limit or 256 KiB webhook limit return a safe HTTP 413 (`PAYLOAD_TOO_LARGE`) response.
 
 ## Limitations in this milestone
 
@@ -80,3 +87,4 @@ Password recovery and invitation email delivery require the configured email pro
 ## Assessment 08 integrations
 
 See the repository-level `ASSESSMENT-08-INTEGRATIONS.md` for Resend invitation/password-reset email, Supabase Storage file uploads, signed inbound webhook verification, idempotency behavior, migration 005, environment variables and verification steps.
+
