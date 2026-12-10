@@ -15,9 +15,10 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/ },
   ],
   webServer: {
-    command: "npm run build && npx next start -p 3100",
+    command: "npm run build && npm run start -- -p 3100",
     url: "http://localhost:3100",
     reuseExistingServer: true,
     timeout: 240_000,
+    env: { NEXT_PUBLIC_USE_MOCK: "true" },
   },
 });

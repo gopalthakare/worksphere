@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, Bell, CalendarClock, FolderKanban, Inbox, UserPlus } from "lucide-react";
+import { AtSign, Bell, CalendarClock, FolderKanban, Inbox, UserPlus, Workflow } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,9 @@ import { useNotifications } from "@/features/notifications/hooks";
 import { cn, relativeTime } from "@/lib/utils";
 import type { NotificationCategory } from "@/types";
 
-const ICON: Record<NotificationCategory, typeof Bell> = { assignment: UserPlus, mention: AtSign, deadline: CalendarClock, project: FolderKanban, invitation: Inbox };
+const ICON: Record<NotificationCategory, typeof Bell> = { assignment: UserPlus, mention: AtSign, deadline: CalendarClock, project: FolderKanban, invitation: Inbox, workflow: Workflow };
 const FILTERS: { value: "all" | NotificationCategory; label: string }[] = [
-  { value: "all", label: "All" }, { value: "assignment", label: "Assigned" }, { value: "mention", label: "Mentions" }, { value: "deadline", label: "Deadlines" }, { value: "project", label: "Projects" },
+  { value: "all", label: "All" }, { value: "assignment", label: "Assigned" }, { value: "mention", label: "Mentions" }, { value: "deadline", label: "Deadlines" }, { value: "project", label: "Projects" }, { value: "workflow", label: "Automations" },
 ];
 
 export function NotificationCenter() {

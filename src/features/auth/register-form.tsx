@@ -30,7 +30,7 @@ export function RegisterForm() {
       <Field label="Work email" error={errors.email?.message}>{(p) => <Input {...p} type="email" autoComplete="email" {...register("email")} />}</Field>
       <Field label="Password" error={errors.password?.message} hint="8+ characters, including a number.">{(p) => <PasswordInput {...p} autoComplete="new-password" {...register("password")} />}</Field>
       <div>
-        <label className="flex items-start gap-2 text-sm text-ink-2"><input type="checkbox" className="mt-0.5 size-4 accent-[var(--accent)]" {...register("terms")} />I accept the demo terms of use</label>
+        <label className="flex items-start gap-2 text-sm text-ink-2"><input type="checkbox" className="mt-0.5 size-4 accent-[var(--accent)]" {...register("terms")} />I agree to the terms of use</label>
         {errors.terms && <p role="alert" className="mt-1 text-[13px] text-danger">{errors.terms.message}</p>}
       </div>
       <Button type="submit" className="w-full" loading={create.isPending}>Create workspace</Button>

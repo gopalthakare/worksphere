@@ -8,7 +8,7 @@ notificationsRouter.use(authenticate,requireOrgMembership);
 notificationsRouter.get('/',async(_req,res)=>{
  const auth=res.locals.auth as {userId:string};
  const rows=await pool.query('SELECT * FROM notifications WHERE org_id=$1 AND user_id=$2 ORDER BY created_at DESC LIMIT 100',[res.locals.orgId,auth.userId]);
- res.json(rows.rows.map(r=>({id:r.id,orgId:r.org_id,userId:r.user_id,category:'assignment',title:r.title,body:r.body,read:!!r.read_at,createdAt:new Date(r.created_at).toISOString(),href:r.target_path??undefined})));
+ res.json(rows.rows.map(r=>({id:r.id,orgId:r.org_id,userId:r.user_id,category:r.dedupe_key?.startsWith('workflow-execution:')?'workflow':'assignment',title:r.title,body:r.body,read:!!r.read_at,createdAt:new Date(r.created_at).toISOString(),href:r.target_path??undefined})));
 });
 notificationsRouter.post('/read-all',async(_req,res)=>{
  const auth=res.locals.auth as {userId:string}; await pool.query('UPDATE notifications SET read_at=NOW() WHERE org_id=$1 AND user_id=$2 AND read_at IS NULL',[res.locals.orgId,auth.userId]);res.json({ok:true});

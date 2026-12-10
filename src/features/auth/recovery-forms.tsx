@@ -5,7 +5,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { AuthLink } from "@/components/forms/auth-shell";
 import { PasswordInput } from "@/components/forms/password-input";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
@@ -25,7 +24,7 @@ export function ForgotPasswordForm() {
       <div role="status" className="rounded-md border border-line p-4 text-sm">
         <CheckCircle2 className="size-5 text-ok" aria-hidden />
         <p className="mt-2 font-medium">Check your inbox</p>
-        <p className="mt-1 text-ink-2">{apiConfig.useMock ? "Demo mode simulates password recovery; no email is sent." : "If an account exists, WorkSphere attempts to send a reset link. Check your inbox and spam folder; delivery requires the email provider to be configured."}</p>
+        <p className="mt-1 text-ink-2">If an account exists, we’ll send password reset instructions to its email address.</p>
         
       </div>
     );
@@ -49,7 +48,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <div role="status" className="rounded-md border border-line p-4 text-sm">
         <CheckCircle2 className="size-5 text-ok" aria-hidden />
         <p className="mt-2 font-medium">Password updated</p>
-        <p className="mt-1 text-ink-2">Your password reset request has completed. You can now return to sign in. Demo mode uses simulated accounts.</p>
+        <p className="mt-1 text-ink-2">Your password has been updated. You can now return to sign in.</p>
         <Button className="mt-3" onClick={() => router.push("/login")}>Continue to sign in</Button>
       </div>
     );
@@ -68,7 +67,7 @@ export function AcceptInvitationForm({ token }: { token: string }) {
   const router = useRouter();
   const { signIn } = useSession();
   const { register, handleSubmit, formState: { errors } } = useForm<InviteValues>({ resolver: zodResolver(inviteSchema), defaultValues: { name: "", password: "" } });
-  const invitation = useQuery({ queryKey: ["invitation-preview", token], queryFn: () => authService.invitationDetails(token), enabled: !apiConfig.useMock && token !== "demo" });
+  const invitation = useQuery({ queryKey: ["invitation-preview", token], queryFn: () => authService.invitationDetails(token), enabled: !apiConfig.useMock && !!token });
   const accept = useMutation({
     mutationFn: (v: InviteValues) => authService.acceptInvitation(token, v),
     onSuccess: (r) => { signIn(r, true); router.replace("/dashboard"); },
@@ -81,7 +80,7 @@ export function AcceptInvitationForm({ token }: { token: string }) {
       {invitation.data && <div className="rounded-md border border-line bg-surface-2 p-3 text-sm"><p>You are invited to <strong>{invitation.data.organizationName}</strong> as <strong>{invitation.data.role.replace("_", " ")}</strong>.</p><p className="mt-1 text-ink-3">Invitation for {invitation.data.email}</p></div>}
       <Field label="Full name" error={errors.name?.message}>{(p) => <Input {...p} autoComplete="name" {...register("name")} />}</Field>
       <Field label="Create a password or enter your existing account password" error={errors.password?.message} hint="8+ characters, including a number. If you already have an account for the invited email, use its current password.">{(p) => <PasswordInput {...p} autoComplete="new-password" {...register("password")} />}</Field>
-      <Button type="submit" className="w-full" loading={accept.isPending} disabled={(!apiConfig.useMock && (!invitation.data || invitation.isError))}>Join workspace</Button>
+      <Button type="submit" className="w-full" loading={accept.isPending} disabled={(!apiConfig.useMock && (!token || !invitation.data || invitation.isError))}>Join workspace</Button>
     </form>
   );
 }

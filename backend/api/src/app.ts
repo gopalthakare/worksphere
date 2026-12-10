@@ -1,6 +1,8 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
+import { openApiDocument } from './docs/openapi';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { ApiError } from './middleware/api-error';
 import { requestContext } from './middleware/request-context';
@@ -18,6 +20,7 @@ import { invitationsRouter } from './routes/invitations.routes';
 import { analyticsRouter } from './routes/analytics.routes';
 import { filesRouter } from './routes/files.routes';
 import { webhooksRouter } from './routes/webhooks.routes';
+import { workflowsRouter } from './routes/workflows.routes';
 
 export interface CreateAppOptions {
   database: DatabaseHealthCheck;
@@ -48,6 +51,13 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(express.json({ limit: '1mb' }));
   app.use(requestLogger(options.logger));
 
+  // Keep API discovery public so developers can inspect the contract before authenticating.
+  app.get('/api/openapi.json', (_req, res) => res.json(openApiDocument));
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, {
+    customSiteTitle: 'WorkSphere API Documentation',
+    swaggerOptions: { persistAuthorization: true },
+  }));
+
   app.use('/api/v1', createHealthRouter(options.database));
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/invitations', invitationsRouter);
@@ -60,6 +70,7 @@ export function createApp(options: CreateAppOptions): Express {
   app.use('/api/v1/organizations/:orgId/search', searchRouter);
   app.use('/api/v1/organizations/:orgId/analytics', analyticsRouter);
   app.use('/api/v1/organizations/:orgId/files', filesRouter);
+  app.use('/api/v1/organizations/:orgId/workflows', workflowsRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);
 

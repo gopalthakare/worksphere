@@ -1,4 +1,3 @@
-
 name: worksphere
 
 services:
@@ -12,6 +11,8 @@ services:
     volumes:
       - worksphere_postgres_data:/var/lib/postgresql/data
       - ./backend/database/migrations:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"
     networks:
       - data
     healthcheck:
@@ -29,6 +30,8 @@ services:
     command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
     volumes:
       - worksphere_redis_data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
     networks:
       - data
     healthcheck:
@@ -131,6 +134,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
     networks:
       - edge
     healthcheck:

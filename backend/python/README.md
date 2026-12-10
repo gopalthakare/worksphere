@@ -84,7 +84,7 @@ With the virtual environment activated and root `.env` configured, from `backend
 uvicorn worksphere_analytics.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open interactive docs at `http://127.0.0.1:8000/docs`. Request and curl examples are in `docs/analytics-api-examples.md`.
+Open interactive docs at `http://127.0.0.1:8000/docs`, ReDoc at `http://127.0.0.1:8000/redoc`, and the OpenAPI JSON at `http://127.0.0.1:8000/openapi.json`. The `X-Service-Token` header is represented as an OpenAPI API-key security scheme. Request examples and validation/error responses are included in the schema. Request/curl examples are in `docs/analytics-api-examples.md`.
 
 Operational endpoints:
 

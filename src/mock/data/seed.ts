@@ -1,6 +1,6 @@
 import type { ActivityEvent, AppNotification, Organization, Priority, Project, ProjectStatus, Subtask, Task, TaskStatus, User } from "@/types";
 
-/** Synthetic demo data. Everything here is invented; dates are relative to the day the store is first created. */
+/** Seed data for isolated unit and browser tests. */
 export interface DB {
   version: 1;
   users: User[];

@@ -31,6 +31,11 @@ export const endpoints = {
     updateRole: (org: string, userId: string) => `/organizations/${org}/members/${userId}/role`,
     removeMember: (org: string, userId: string) => `/organizations/${org}/members/${userId}`,
   },
+  workflows: {
+    list: (org: string) => `/organizations/${org}/workflows`,
+    rule: (org: string, id: string) => `/organizations/${org}/workflows/${id}`,
+    runs: (org: string, id: string) => `/organizations/${org}/workflows/${id}/runs`,
+  },
   notifications: {
     list: (org: string) => `/organizations/${org}/notifications`,
     read: (org: string, id: string) => `/organizations/${org}/notifications/${id}/read`,

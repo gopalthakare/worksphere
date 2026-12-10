@@ -11,6 +11,10 @@ const FOCUSABLE = 'a[href],button:not([disabled]),textarea,input:not([type=hidde
 /** Modal primitive: Escape to close, focus trap, focus restore, scroll lock. Used by Dialog and Sheet. */
 function Overlay({ open, onClose, children, side, labelledBy, wide }: { open: boolean; onClose: () => void; children: ReactNode; side?: boolean; labelledBy: string; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Keep the latest callback without restarting the focus-management effect
+  // every time a parent creates a new inline onClose function.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -21,7 +25,7 @@ function Overlay({ open, onClose, children, side, labelledBy, wide }: { open: bo
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+      if (e.key === "Escape") { e.stopPropagation(); onCloseRef.current(); }
       if (e.key !== "Tab" || !node) return;
       const items = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE));
       if (!items.length) return;
@@ -31,7 +35,7 @@ function Overlay({ open, onClose, children, side, labelledBy, wide }: { open: bo
     };
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; previous?.focus?.(); };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open || typeof document === "undefined") return null;
   return createPortal(

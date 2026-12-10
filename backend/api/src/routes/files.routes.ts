@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import express, { Router } from 'express';
+import express, { Router, type Response } from 'express';
 import { pool } from '../db/pool';
 import { authenticate, requireOrgMembership, requireOrgRole } from '../middleware/authenticate';
 import { ApiError } from '../middleware/api-error';
@@ -18,8 +18,8 @@ function cleanFileName(value: string): string {
   if (!allowedExtensions.has(extension)) throw new ApiError(415, 'FILE_TYPE_NOT_ALLOWED', 'This file type is not allowed. Upload a document, spreadsheet, image, presentation or ZIP file.');
   return name;
 }
-function orgId(res: any): string { return String(res.locals.orgId); }
-function canWrite(res: any) {
+function orgId(res: Response): string { return String(res.locals.orgId); }
+function canWrite(res: Response): void {
   if (res.locals.orgRole === 'auditor') throw new ApiError(403, 'FILE_WRITE_FORBIDDEN', 'Auditors have read-only access to workspace files.');
 }
 

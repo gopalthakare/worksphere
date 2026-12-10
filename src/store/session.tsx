@@ -43,8 +43,7 @@ function write(s: StoredSession | null) {
 }
 
 /**
- * Demo session. In production this is replaced by access-token auth: the token lives in memory
- * (see services/api/client.ts), the refresh token in an httpOnly cookie, and `role` comes from the server.
+ * Session state is hydrated from the rotating refresh-token flow in connected deployments.
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -90,7 +89,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setState((prev) => {
       if (!prev.session) return prev;
       const persona = DEMO_USERS.find((u) => u.id === PERSONA_BY_ROLE[role]);
-      // Seeded workspaces contain all five demo personas; a registered workspace keeps its own user and only changes role.
+      // Local test workspaces include role personas; registered workspaces retain their signed-in user.
       const useP = persona && SEEDED_ORG_IDS.includes(prev.session.orgId);
       const next = { ...prev.session, role, actor: useP ? persona : prev.session.actor };
       write(next);

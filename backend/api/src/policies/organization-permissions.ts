@@ -16,6 +16,7 @@ export function canChangeMemberRole(
   currentRole: DbOrgRole,
   nextRole: AssignableOrgRole,
 ): boolean {
+  void nextRole; // AssignableOrgRole already excludes owner.
   return actorRole === 'owner' && actorId !== targetId && currentRole !== 'owner';
 }
 

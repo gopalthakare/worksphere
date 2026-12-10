@@ -39,9 +39,28 @@ def test_openapi_document_is_available_and_includes_analytics_routes(tmp_path: P
     client = make_client(tmp_path)
     response = client.get("/openapi.json")
     assert response.status_code == 200
-    paths = response.json()["paths"]
+    schema = response.json()
+    paths = schema["paths"]
     assert "/api/v1/analytics/project-health" in paths
     assert "/api/v1/reports" in paths
+
+    # The service-token header must be represented as an interactive Swagger security scheme.
+    schemes = schema["components"]["securitySchemes"]
+    service_scheme = next(
+        value for value in schemes.values()
+        if value.get("in") == "header" and value.get("name") == "X-Service-Token"
+    )
+    assert service_scheme["type"] == "apiKey"
+    assert paths["/api/v1/analytics/summary"]["post"]["security"]
+
+    # OpenAPI now carries a usable body example and the explicit deployment policies.
+    assert schema["components"]["schemas"]["AnalyticsRequest"]["example"]["tasks"]
+    assert schema["x-api-versioning"]["currentPrefix"] == "/api/v1"
+    assert schema["x-rate-limit-policy"]["enforced"] is False
+
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert "swagger-ui" in docs.text.lower()
 
 
 def test_ready_fails_when_service_token_is_not_configured(tmp_path: Path):

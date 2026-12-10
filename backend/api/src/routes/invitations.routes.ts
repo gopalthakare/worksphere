@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { hashPassword, verifyPassword } from '../auth/password';
 import { createAccessToken, createRefreshToken, hashRefreshToken } from '../auth/tokens';
@@ -17,7 +17,7 @@ const acceptSchema = z.object({
   password: z.string().min(8).max(128).regex(/[0-9]/, 'Password must contain at least one number.'),
 });
 const COOKIE = 'worksphere_refresh';
-function setRefreshCookie(res: any, token: string, maxAgeSeconds: number) {
+function setRefreshCookie(res: Response, token: string, maxAgeSeconds: number) {
   const secure = env.NODE_ENV === 'production' ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(token)}; HttpOnly; Path=/api/v1/auth; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`);
 }

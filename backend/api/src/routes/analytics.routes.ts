@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { env } from '../config/env';
 import { pool } from '../db/pool';
 import { authenticate, requireOrgMembership, type DbOrgRole } from '../middleware/authenticate';
@@ -15,14 +15,17 @@ function analyticsTaskQuery(orgId: string, memberRole: DbOrgRole, userId: string
   const values: unknown[] = [orgId];
   const where = ['t.org_id = $1'];
   const visibility = projectVisibilitySql(memberRole, '$2');
+
   if (visibility) {
     values.push(userId);
     where.push(visibility);
   }
+
   if (projectId) {
     values.push(projectId);
     where.push(`t.project_id = $${values.length}`);
   }
+
   return {
     sql: `SELECT t.id::text AS task_id, t.org_id::text AS org_id, t.project_id::text AS project_id,
                  t.title, t.status, t.priority, t.assignee_id::text AS assignee_id,
@@ -35,40 +38,60 @@ function analyticsTaskQuery(orgId: string, memberRole: DbOrgRole, userId: string
 }
 
 async function callAnalyticsService(kind: AnalyticsKind, payload: Record<string, unknown>): Promise<unknown> {
-  if (!env.ANALYTICS_SERVICE_TOKEN) {
+  const serviceUrl = env.ANALYTICS_SERVICE_URL;
+  const serviceToken = env.ANALYTICS_SERVICE_TOKEN;
+
+  if (!serviceUrl || !serviceToken) {
     throw new ApiError(503, 'ANALYTICS_NOT_CONFIGURED', 'The analytics service credentials are not configured.');
   }
-  let response: Response;
+
+  let response: globalThis.Response;
+
   try {
-    response = await fetch(`${env.ANALYTICS_SERVICE_URL.replace(/\/+$/, '')}/analytics/${kind}`, {
+    // ANALYTICS_SERVICE_URL must include the FastAPI /api/v1 prefix.
+    response = await fetch(`${serviceUrl.replace(/\/+$/, '')}/analytics/${kind}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-service-token': env.ANALYTICS_SERVICE_TOKEN },
+      headers: {
+        'content-type': 'application/json',
+        'x-service-token': serviceToken,
+      },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
     throw new ApiError(503, 'ANALYTICS_UNAVAILABLE', 'The analytics service is temporarily unavailable.');
   }
+
   if (!response.ok) {
     // Do not forward internal service details or credentials to browser clients.
-    throw new ApiError(response.status === 422 ? 422 : 503,
+    throw new ApiError(
+      response.status === 422 ? 422 : 503,
       response.status === 422 ? 'ANALYTICS_INPUT_REJECTED' : 'ANALYTICS_UNAVAILABLE',
-      response.status === 422 ? 'The analytics service rejected the task data.' : 'The analytics service could not complete this request.');
+      response.status === 422
+        ? 'The analytics service rejected the task data.'
+        : 'The analytics service could not complete this request.',
+    );
   }
+
   return response.json();
 }
 
 async function loadAnalyticsTasks(orgId: string, role: DbOrgRole, userId: string, projectId?: string) {
   const query = analyticsTaskQuery(orgId, role, userId, projectId);
   const result = await pool.query(query.sql, query.values);
+
   if (result.rows.length > MAX_ANALYTICS_TASKS) {
-    throw new ApiError(413, 'ANALYTICS_DATASET_TOO_LARGE',
-      `This analytics request exceeds ${MAX_ANALYTICS_TASKS} tasks. Use the streaming export report workflow for larger datasets.`);
+    throw new ApiError(
+      413,
+      'ANALYTICS_DATASET_TOO_LARGE',
+      `This analytics request exceeds ${MAX_ANALYTICS_TASKS} tasks. Use the streaming export report workflow for larger datasets.`,
+    );
   }
+
   return result.rows;
 }
 
-function requestContext(res: any) {
+function requestContext(res: Response) {
   return {
     orgId: String(res.locals.orgId),
     userId: (res.locals.auth as { userId: string }).userId,
@@ -76,19 +99,22 @@ function requestContext(res: any) {
   };
 }
 
-
 analyticsRouter.get('/summary', async (_req, res) => {
   const context = requestContext(res);
   const tasks = await loadAnalyticsTasks(context.orgId, context.role, context.userId);
-  const payload = { org_id: context.orgId, tasks };
-const metrics = await callAnalyticsService('summary', payload) as {
-  completion_rate: number;
-  overdue_tasks: number;
-  average_cycle_time_days: number | null;
-  median_cycle_time_days: number | null;
-  total_tasks: number;
-  completed_tasks: number;
-};
+
+  const metrics = await callAnalyticsService('summary', {
+    org_id: context.orgId,
+    tasks,
+  }) as {
+    completion_rate: number;
+    overdue_tasks: number;
+    average_cycle_time_days: number | null;
+    median_cycle_time_days: number | null;
+    total_tasks: number;
+    completed_tasks: number;
+  };
+
   res.json({
     completionRate: metrics.completion_rate,
     overdue: metrics.overdue_tasks,
@@ -102,10 +128,14 @@ const metrics = await callAnalyticsService('summary', payload) as {
 analyticsRouter.get('/projects/:projectId/health', async (req, res) => {
   const context = requestContext(res);
   const projectId = String(req.params.projectId);
+
   await assertProjectAccess(context.orgId, context.userId, context.role, projectId);
   const tasks = await loadAnalyticsTasks(context.orgId, context.role, context.userId, projectId);
+
   res.json(await callAnalyticsService('project-health', {
-    org_id: context.orgId, project_id: projectId, tasks,
+    org_id: context.orgId,
+    project_id: projectId,
+    tasks,
   }));
 });
 
@@ -113,6 +143,10 @@ for (const kind of ['workload', 'cycle-time', 'delivery'] as const) {
   analyticsRouter.get(`/${kind}`, async (_req, res) => {
     const context = requestContext(res);
     const tasks = await loadAnalyticsTasks(context.orgId, context.role, context.userId);
-    res.json(await callAnalyticsService(kind, { org_id: context.orgId, tasks }));
+
+    res.json(await callAnalyticsService(kind, {
+      org_id: context.orgId,
+      tasks,
+    }));
   });
 }

@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { hashPassword, verifyPassword } from '../auth/password';
@@ -31,11 +31,11 @@ function readCookie(header: string | undefined, name: string): string | null {
   }
   return null;
 }
-function setRefreshCookie(res: any, token: string, maxAgeSeconds: number) {
+function setRefreshCookie(res: Response, token: string, maxAgeSeconds: number) {
   const secure = env.NODE_ENV === 'production' ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(token)}; HttpOnly; Path=/api/v1/auth; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`);
 }
-function clearRefreshCookie(res: any) {
+function clearRefreshCookie(res: Response) {
   const secure = env.NODE_ENV === 'production' ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; Path=/api/v1/auth; SameSite=Lax; Max-Age=0${secure}`);
 }
@@ -70,7 +70,7 @@ router.post('/register', validateBody(registerSchema), async (req, res) => {
   const passwordHash = await hashPassword(input.password);
   const result = await withTransaction(async (client) => {
     const userId = randomUUID();
-    const user = await client.query('INSERT INTO users (id, email, password_hash) VALUES ($1, lower($2), $3) RETURNING id', [userId, input.email, passwordHash]);
+    await client.query('INSERT INTO users (id, email, password_hash) VALUES ($1, lower($2), $3) RETURNING id', [userId, input.email, passwordHash]);
     await client.query('INSERT INTO profiles (user_id, display_name) VALUES ($1, $2)', [userId, input.name]);
     const organization = await client.query<{ id: string }>(
       'INSERT INTO organizations (name, slug, created_by) VALUES ($1, $2, $3) RETURNING id',

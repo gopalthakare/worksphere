@@ -5,7 +5,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "WorkSphere", template: "%s · WorkSphere" },
-  description: "Multi-tenant project management and workflow automation (frontend demo).",
+  icons: { icon: "/favicon.ico", shortcut: "/favicon.ico", apple: "/apple-icon.png" },
+  description: "A connected workspace for projects, tasks, teams and workflow automation.",
 };
 
 const themeScript = `try{var t=localStorage.getItem("worksphere.theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;

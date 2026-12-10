@@ -6,7 +6,7 @@ export type Action =
 
 const FULL: Action[] = ["project.create", "project.edit", "project.delete", "project.archive", "task.create", "task.edit", "task.move", "task.delete", "comment.create"];
 
-/** Demo-only capability matrix. Real authorization and tenant isolation live in the backend. */
+/** Frontend capability hints. The backend independently enforces authorization and tenant isolation. */
 const MATRIX: Record<Role, Action[]> = {
   platform_admin: [],
   org_owner: FULL,
