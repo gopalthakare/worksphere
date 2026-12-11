@@ -1,3 +1,4 @@
+
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer, type Server } from 'node:http';
@@ -99,7 +100,6 @@ test('request IDs are returned and a valid supplied ID is preserved', async () =
   });
 });
 
-
 test('CORS accepts the configured Next.js origin', async () => {
   const app = createApp({
     database: { check: async () => undefined },
@@ -133,12 +133,13 @@ test('CORS rejects an unconfigured browser origin', async () => {
   });
 });
 
-
 test('POST /api/v1/auth/register rejects invalid input before reaching PostgreSQL', async () => {
   const app = createApp({ database: { check: async () => undefined }, logger: silentLogger });
   await withServer(app, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/api/v1/auth/register`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'not-an-email' }),
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'not-an-email' }),
     });
     const body = await response.json() as { error: { code: string } };
     assert.equal(response.status, 400);
@@ -156,7 +157,6 @@ test('GET /api/v1/organizations requires a bearer access token', async () => {
   });
 });
 
-
 test('password hashes are salted and verify only the correct password', async () => {
   const first = await hashPassword('workSphere123');
   const second = await hashPassword('workSphere123');
@@ -167,8 +167,23 @@ test('password hashes are salted and verify only the correct password', async ()
 
 test('access tokens round-trip and reject tampering', () => {
   const token = createAccessToken('00000000-0000-4000-8000-000000000001');
-  assert.equal(verifyAccessToken(token).sub, '00000000-0000-4000-8000-000000000001');
-  assert.throws(() => verifyAccessToken(`${token.slice(0, -1)}x`));
+
+  assert.equal(
+    verifyAccessToken(token).sub,
+    '00000000-0000-4000-8000-000000000001',
+  );
+
+  const [header, payload, signature] = token.split('.');
+  assert.ok(header);
+  assert.ok(payload);
+  assert.ok(signature);
+
+  const changedSignature =
+    `${signature[0] === 'A' ? 'B' : 'A'}${signature.slice(1)}`;
+
+  assert.throws(() =>
+    verifyAccessToken(`${header}.${payload}.${changedSignature}`),
+  );
 });
 
 test('workflow routes require an authenticated organization session', async () => {
@@ -180,7 +195,6 @@ test('workflow routes require an authenticated organization session', async () =
     assert.equal(body.error.code, 'AUTH_REQUIRED');
   });
 });
-
 
 test('oversized JSON requests return a safe 413 response', async () => {
   const app = createApp({ database: { check: async () => undefined }, logger: silentLogger });
