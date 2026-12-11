@@ -85,7 +85,7 @@ services:
       DB_SSL: "false"
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       APP_BASE_URL: ${WORKSPHERE_DOCKER_APP_BASE_URL:-http://127.0.0.1:3000}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-development-only-change-this-secret}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET must be set}
       JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
       ANALYTICS_SERVICE_URL: http://analytics:8000/api/v1

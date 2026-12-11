@@ -1,0 +1,65 @@
+﻿WORKSPHERE - ASSESSMENT 14 EVIDENCE
+Captured: 2026-12-11 17:10:59
+Branch: feature/assessment-14-production-deployment
+
+Frontend HTTPS: HTTP 307 | https://worksphere-production-95382e68.up.railway.app/ | TLS verified | exit=0
+API readiness HTTPS: HTTP 200 | https://api-production-8be45b78.up.railway.app/api/v1/ready | TLS verified | exit=0
+
+LOCAL DOCKER SERVICES
+NAME                     IMAGE                                                                     COMMAND                  SERVICE     CREATED      STATUS                    PORTS
+worksphere-analytics-1   sha256:0a1b30681abc96fccaad6c0812fd593919e0bc11ca226fee3cba7a9a98aa8822   "uvicorn worksphere_ΓÇª"   analytics   4 days ago   Up 16 minutes (healthy)   127.0.0.1:8000->8000/tcp
+worksphere-api-1         sha256:2be6627eae0a24fc8c6f3fa42c64617eecb4689d8a9ab69ebddca0a1581de3f5   "docker-entrypoint.sΓÇª"   api         4 days ago   Up 16 minutes (healthy)   127.0.0.1:4000->4000/tcp
+worksphere-postgres-1    postgres:16-alpine                                                        "docker-entrypoint.sΓÇª"   postgres    4 days ago   Up 16 minutes (healthy)   5432/tcp
+worksphere-redis-1       redis:7-alpine                                                            "docker-entrypoint.sΓÇª"   redis       4 days ago   Up 16 minutes (healthy)   6379/tcp
+worksphere-web-1         sha256:8cf86b4ad6efda6116306a43eb3b963f13df56da1843f58afb13e41eac02a773   "docker-entrypoint.sΓÇª"   web         4 days ago   Up 16 minutes (healthy)   3000/tcp
+
+SECRET HYGIENE
+.env ignore rule: .env
+.env tracked by Git: NO
+
+GIT STATUS
+ M .gitignore
+ M docker-compose.yml
+?? docs/assessments/ASSESSMENT-14-PRODUCTION-DEPLOYMENT.md
+?? scripts/
+
+
+Frontend redirect verification: Final HTTP: 200 | Redirects: 1 | Final URL: https://worksphere-production-95382e68.up.railway.app/dashboard | Exit code: 0
+
+RAILWAY POSTGRES NETWORKING
+Public TCP access: Not enabled (Add Public Access option displayed).
+Private networking: Available and ready.
+Private hostname: postgres.railway.internal
+External access method: Railway encrypted tunnel.
+Status: Private database networking confirmed in Railway dashboard.
+
+API TO POSTGRES CONNECTION
+Variable: DATABASE_URL
+Protocol: PostgreSQL
+Hostname: postgres.railway.internal
+Port: 5432
+Network path: Railway private networking
+Public TCP proxy required: No
+Status: Private database connection configuration confirmed.
+
+RAILWAY PRODUCTION API DEPLOYMENT
+API URL: https://api-production-8be45b78.up.railway.app
+Readiness endpoint: /api/v1/ready
+Observed HTTP status: 200
+Observed response time: 442 ms
+Deployment region: US East
+Replicas: 1
+Docker build: Completed successfully
+Status: Production API readiness endpoint responded successfully.
+
+FINAL BACKUP AND RESTORE REHEARSAL
+Date: 2026-12-11 18:12:06
+Backup: backups/worksphere-assessment14-20261211-181032.dump
+Backup creation: PASS
+Restore into worksphere_restore_test: PASS
+Restored public tables: 21
+Original database modified: NO
+Frontend HTTPS smoke check: HTTP 200
+API readiness smoke check: HTTP 200
+Overall result: PASS
+Note: Backup/restore verified against local Docker PostgreSQL, not Railway production PostgreSQL.
